@@ -38,6 +38,7 @@ const api: FileDeskApi = {
   serverConnections: () => ipcRenderer.invoke('server:connections'),
   pickPrivateKey: () => ipcRenderer.invoke('server:key'),
   pathForFile: (file) => webUtils.getPathForFile(file),
+  focusDropTarget: () => ipcRenderer.send('drag:focusDropTarget'),
   startDrag: (paths) => ipcRenderer.send('drag:start', paths),
   contextMenu: (req) => ipcRenderer.invoke('menu:context', req),
   onAppError: (cb) => {

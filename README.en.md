@@ -41,6 +41,8 @@ On macOS, hold `fn` if function keys do not respond. The function key bar can be
 
 Right-click the file list for the Explorer menu on Windows or a Finder-style menu on macOS. Drag files and folders to the other pane or to another app; items dragged in from another app onto a pane or folder are copied. Hold `Shift` on Windows or `⌘` on macOS while dropping to move instead. Server files can only be dragged to the other pane.
 
+To choose Copy Here, Move Here, or Cancel at the drop point, use the right mouse button in Windows Explorer. In macOS Finder, start dragging, then hold `Shift` as you drop.
+
 ## Servers
 
 Choose **Server → Connect to Server** and enter the host, port and credentials. URLs such as `sftp://user@host:22/folder` are also accepted. Press `F5` to upload or download between the server and local panes.

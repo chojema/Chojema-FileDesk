@@ -282,16 +282,31 @@ function parentDir(p: string): string {
 function wireDrop(pane: Pane, root: HTMLElement): void {
   const accepts = (e: DragEvent) => !!e.dataTransfer && (e.dataTransfer.types.includes('Files') || e.dataTransfer.types.includes(DRAG_TYPE))
   const moveKey = (e: DragEvent) => (isMac ? e.metaKey : e.shiftKey)
+  let rightDrag = false
+  const rememberButton = (e: DragEvent) => {
+    // The button may already be released when Chromium dispatches drop.
+    if (e.buttons && e.dataTransfer?.types.includes('Files')) rightDrag = e.buttons === 2
+  }
+  // Finder only starts file drags with the primary button.
+  const wantsMenu = (e: DragEvent) => e.dataTransfer?.types.includes('Files') &&
+    (rightDrag || (isMac && e.shiftKey && !e.metaKey))
+  root.addEventListener('dragenter', rememberButton)
   root.addEventListener('dragover', (e) => {
     if (!accepts(e) || operating || isModalOpen()) return
+    rememberButton(e)
     e.preventDefault()
-    e.dataTransfer!.dropEffect = moveKey(e) ? 'move' : 'copy'
+    e.dataTransfer!.dropEffect = !wantsMenu(e) && moveKey(e) ? 'move' : 'copy'
     pane.markDrop(e)
   })
   root.addEventListener('dragleave', (e) => {
-    if (!(e.relatedTarget instanceof Node) || !root.contains(e.relatedTarget)) pane.markDrop(null)
+    if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return
+    rightDrag = false
+    pane.markDrop(null)
   })
   root.addEventListener('drop', (e) => {
+    rememberButton(e)
+    const ask = wantsMenu(e)
+    rightDrag = false
     pane.markDrop(null)
     if (!accepts(e) || operating || isModalOpen()) return
     e.preventDefault()
@@ -308,7 +323,15 @@ function wireDrop(pane: Pane, root: HTMLElement): void {
     sources = sources.filter((s) => dirKey(parentDir(s)) !== dirKey(destDir) && dirKey(s) !== dirKey(destDir))
     if (!sources.length) return
     host.activate(pane)
-    void guarded(async () => { await executeTransfer(moveKey(e) ? 'move' : 'copy', sources, destDir) })
+    const perform = (op: 'copy' | 'move') => void guarded(async () => { await executeTransfer(op, sources, destDir) })
+    if (ask && !internal) {
+      api.focusDropTarget()
+      popup({ x: e.clientX, y: e.clientY }, t('drop.actions'), () => [
+        { label: t('drop.copy'), onSelect: () => perform('copy') },
+        { label: t('drop.move'), onSelect: () => perform('move') },
+        { label: t('btn.cancel'), separatorBefore: true }
+      ])
+    } else perform(moveKey(e) ? 'move' : 'copy')
   })
 }
 

@@ -313,6 +313,12 @@ function registerIpc(): void {
     }
     return appMenu(owner, req.items)
   })
+  ipcMain.on('drag:focusDropTarget', (e) => {
+    const owner = BrowserWindow.fromWebContents(e.sender)
+    if (!owner?.isVisible() || owner.isFocused()) return
+    if (process.platform === 'darwin') app.focus({ steal: true })
+    owner.focus()
+  })
   // Drag local files out of the window into Finder/Explorer or another app.
   ipcMain.on('drag:start', (e, paths: unknown) => {
     if (!Array.isArray(paths) || !paths.length || paths.length > 10000) return

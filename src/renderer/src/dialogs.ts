@@ -164,13 +164,14 @@ export interface PopupItem {
 }
 
 /**
- * Opens a keyboard-navigable dropdown below `anchor`, right-aligned to it.
+ * Opens a keyboard-navigable menu below a button or at a pointer position.
  * `build` is called again after a removal so the list stays current.
  */
-export function popup(anchor: HTMLElement, title: string, build: () => PopupItem[]): void {
+export function popup(anchor: HTMLElement | { x: number; y: number }, title: string, build: () => PopupItem[]): void {
   const prevFocus = document.activeElement as HTMLElement | null
   const backdrop = el('div', { class: 'popup-backdrop' })
   const menu = el('div', { class: 'popup', role: 'menu', tabIndex: -1 })
+  menu.setAttribute('aria-label', title)
   backdrop.append(menu)
   let items: PopupItem[] = []
   let focus = -1
@@ -192,7 +193,7 @@ export function popup(anchor: HTMLElement, title: string, build: () => PopupItem
   const outside = (e: MouseEvent) => {
     const target = e.target as Node
     if (menu.contains(target)) return
-    if (anchor.contains(target)) {
+    if (anchor instanceof HTMLElement && anchor.contains(target)) {
       e.preventDefault()
       e.stopPropagation()
       const swallow = (ev: MouseEvent) => { ev.preventDefault(); ev.stopPropagation() }
@@ -232,7 +233,8 @@ export function popup(anchor: HTMLElement, title: string, build: () => PopupItem
 
   const render = (focusIndex?: number) => {
     items = build()
-    menu.replaceChildren(el('div', { class: 'popup-title', textContent: title }))
+    menu.replaceChildren()
+    if (anchor instanceof HTMLElement) menu.append(el('div', { class: 'popup-title', textContent: title }))
     rows = items.map((it, i) => {
       if (it.separatorBefore) menu.append(el('div', { class: 'popup-sep' }))
       const row = el('div', { class: `popup-row ${it.action ? 'action' : ''} ${it.disabled ? 'disabled' : ''}`, role: 'menuitem' })
@@ -279,13 +281,17 @@ export function popup(anchor: HTMLElement, title: string, build: () => PopupItem
   window.addEventListener('resize', onBlur)
   render()
 
-  // Position: below the anchor, right edges aligned, kept inside the window.
-  const a = anchor.getBoundingClientRect()
-  const w = menu.offsetWidth
-  const left = Math.max(8, Math.min(a.right - w, window.innerWidth - w - 8))
-  const top = a.bottom + 4
-  menu.style.left = `${left}px`
-  menu.style.top = `${top}px`
-  menu.style.maxHeight = `${Math.max(160, window.innerHeight - top - 12)}px`
+  if (anchor instanceof HTMLElement) {
+    const a = anchor.getBoundingClientRect()
+    const top = a.bottom + 4
+    const w = menu.offsetWidth
+    menu.style.left = `${Math.max(8, Math.min(a.right - w, window.innerWidth - w - 8))}px`
+    menu.style.top = `${top}px`
+    menu.style.maxHeight = `${Math.max(160, window.innerHeight - top - 12)}px`
+  } else {
+    menu.style.maxHeight = 'calc(100vh - 16px)'
+    menu.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - menu.offsetWidth - 8))}px`
+    menu.style.top = `${Math.max(8, Math.min(anchor.y, window.innerHeight - menu.offsetHeight - 8))}px`
+  }
   menu.focus()
 }

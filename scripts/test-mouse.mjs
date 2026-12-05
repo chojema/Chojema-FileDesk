@@ -22,6 +22,8 @@ fs.writeFileSync(path.join(left, '02 File.txt'), 'test')
 fs.writeFileSync(path.join(left, '03 Other.txt'), 'other')
 for (let i = 0; i < 180; i++) fs.writeFileSync(path.join(left, `item-${String(i).padStart(3, '0')}.txt`), String(i))
 for (const file of ['Right-1.txt', 'Right-2.txt']) fs.writeFileSync(path.join(right, file), file)
+const dropDir = path.join(right, 'Drop target')
+fs.mkdirSync(dropDir)
 const settings = { lang: 'en', theme: 'light', showHidden: false, showDotFiles: false, confirmDelete: true, checkUpdatesOnStart: false, recentDirs: [], favorites: [], panes: { left: { path: left, sortKey: 'name', sortAsc: true }, right: { path: right, sortKey: 'name', sortAsc: true } } }
 fs.writeFileSync(path.join(user, 'settings.json'), JSON.stringify(settings))
 const log = fs.openSync(path.join(work, 'app.log'), 'w')
@@ -186,6 +188,67 @@ async function testPlatform(platform, target, native = false) {
     assert.ok((await main('__mouseMenus.length')) > 0, 'context menu shown')
     await click(await point('right', 'Right-2.txt'))
     pass('blank space does not select a row; right-click selects the row and opens its menu')
+
+    const dropPoint = await point('right', 'Drop target')
+    const fileInput = '#drop-test-file'
+    await ev(`document.body.append(Object.assign(document.createElement('input'), {id:'drop-test-file',type:'file',hidden:true}))`)
+    const input = await call('Runtime.evaluate', { expression: `document.querySelector('${fileInput}')` })
+    const makeDrop = async (action, buttons, shiftKey = false) => {
+      const name = `${platform}-drop-${action}.txt`
+      const source = path.join(work, name)
+      fs.writeFileSync(source, action)
+      await call('DOM.setFileInputFiles', { objectId: input.result.objectId, files: [source] })
+      await ev(`{
+        const {x,y} = ${JSON.stringify(dropPoint)}
+        const target = document.elementFromPoint(x,y)
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(document.querySelector('${fileInput}').files[0])
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          target.dispatchEvent(new DragEvent(type, {
+            bubbles:true, cancelable:true, clientX:x, clientY:y, dataTransfer, shiftKey:${shiftKey},
+            buttons:type === 'drop' ? 0 : ${buttons}
+          }))
+        }
+      }`)
+      return { source, dest: path.join(dropDir, name) }
+    }
+    const menuRows = () => ev(`[...document.querySelectorAll('[aria-label="Drop file actions"] [role="menuitem"]')].map(row=>row.textContent)`)
+    const transferring = () => ev('!!document.querySelector(".overlay")')
+    const key = async (key, code) => {
+      await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code })
+      await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code })
+    }
+    const canceled = await makeDrop('cancel', 2)
+    assert.deepEqual(await menuRows(), ['Copy Here', 'Move Here', 'Cancel'])
+    assert.ok(!fs.existsSync(canceled.dest), 'dropping alone must not transfer')
+    await key('Escape', 27)
+    assert.deepEqual(await menuRows(), [])
+    assert.ok(fs.existsSync(canceled.source) && !fs.existsSync(canceled.dest))
+    const shifted = await makeDrop('shift', 1, true)
+    if (platform === 'darwin') {
+      assert.deepEqual(await menuRows(), ['Copy Here', 'Move Here', 'Cancel'])
+      await key('Escape', 27)
+      assert.ok(fs.existsSync(shifted.source) && !fs.existsSync(shifted.dest))
+    } else {
+      await until(async () => fs.existsSync(shifted.dest) && !await transferring(), 'Windows Shift drop moves directly')
+      assert.deepEqual(await menuRows(), [])
+      assert.ok(!fs.existsSync(shifted.source))
+    }
+    const copied = await makeDrop('copy', 2)
+    await key('Enter', 13)
+    await until(async () => fs.existsSync(copied.dest) && !await transferring(), 'right drop copy')
+    assert.ok(fs.existsSync(copied.source))
+    const moved = await makeDrop('move', 2)
+    await key('ArrowDown', 40)
+    await key('Enter', 13)
+    await until(async () => fs.existsSync(moved.dest) && !await transferring(), 'right drop move')
+    assert.ok(!fs.existsSync(moved.source))
+    const normal = await makeDrop('normal', 1)
+    await until(async () => fs.existsSync(normal.dest) && !await transferring(), 'normal drop copy')
+    assert.deepEqual(await menuRows(), [])
+    assert.ok(fs.existsSync(normal.source))
+    pass('external right drop waits for copy, move or cancel; left drop copies directly')
+
     const list = await ev(`(() => {const r=document.querySelector('.pane[data-side="left"] .list').getBoundingClientRect();return {x:r.x+100,y:r.y+100}})()`)
     await call('Input.dispatchMouseEvent', { type: 'mouseWheel', ...list, deltaX: 0, deltaY: 2300 })
     await until(() => ev(`document.querySelector('.pane[data-side="left"] .list').scrollTop > 500`), 'virtual list scroll')

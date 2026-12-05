@@ -211,6 +211,8 @@ export interface FileDeskApi {
   pickPrivateKey(): Promise<string | null>
   /** Local path of a file dropped from the OS, or '' when it has none. */
   pathForFile(file: File): string
+  /** Activates the receiving window so the drop menu responds to the first click. */
+  focusDropTarget(): void
   /** Starts a native drag of local files out of the window. */
   startDrag(paths: string[]): void
   /** Shows a native context menu and resolves with the chosen item id. */
