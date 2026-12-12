@@ -384,7 +384,6 @@ export class Pane {
     if (!opts.background) api.watchDirectory(this.side, this.path)
     if (opts.background) {
       const top = topPath ? this.rows.findIndex(r => r.entry?.path === topPath) : -1
-      this.innerEl.style.height = `${this.rows.length * ROW_H}px`
       this.listEl.scrollTop = top >= 0 ? top * ROW_H + scrollTop % ROW_H : scrollTop
       this.renderRows()
       void this.updateStatus()
@@ -731,6 +730,7 @@ export class Pane {
       return r * dir
     })
     this.rows = (hasParent ? [{ up: true } as Row] : []).concat(list.map((entry) => ({ entry })))
+    this.innerEl.style.height = `${this.rows.length * ROW_H}px`
     // Items that just became hidden must not stay selected (they would be copied/deleted invisibly).
     for (const e of this.entries) if (!this.host.isVisible(e)) this.selected.delete(e.path)
   }
@@ -855,7 +855,6 @@ export class Pane {
   }
 
   private renderRows(keepVisibleRows = false): void {
-    this.innerEl.style.height = `${this.rows.length * ROW_H}px`
     const visibleStart = Math.floor(this.listEl.scrollTop / ROW_H)
     const visibleEnd = Math.min(this.rows.length, Math.ceil((this.listEl.scrollTop + this.listEl.clientHeight) / ROW_H))
     if (keepVisibleRows) {
