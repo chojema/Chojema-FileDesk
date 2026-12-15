@@ -1,5 +1,6 @@
 import type { ColumnWidths, FileEntry, PaneSide, Place, SortKey } from '@shared/types'
 import { isRemotePath, remotePath } from '@shared/remote-path'
+import { names, nameSortKey } from './name-sort'
 import { api, collator, el, formatDate, formatSize, icon, isMac, t, type IconName } from './util'
 
 const ROW_H = 24 // keep in sync with --row-h in styles.css
@@ -717,19 +718,21 @@ export class Pane {
   // ---------- rendering ----------
 
   private rebuild(hasParent: boolean): void {
-    const list = this.entries.filter((e) => this.host.isVisible(e))
+    const list = this.entries
+      .filter((e) => this.host.isVisible(e))
+      .map(entry => ({ entry, nameKey: nameSortKey(entry.name) }))
     const dir = this.sortAsc ? 1 : -1
     const key = this.sortKey
-    list.sort((a, b) => {
+    list.sort(({ entry: a, nameKey: aKey }, { entry: b, nameKey: bKey }) => {
       if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
       let r = 0
       if (key === 'ext') r = collator.compare(a.ext, b.ext)
       else if (key === 'size') r = a.size - b.size
       else if (key === 'mtime') r = a.mtime - b.mtime
-      if (r === 0) r = collator.compare(a.name, b.name)
+      if (r === 0) r = names.compare(aKey, bKey)
       return r * dir
     })
-    this.rows = (hasParent ? [{ up: true } as Row] : []).concat(list.map((entry) => ({ entry })))
+    this.rows = (hasParent ? [{ up: true } as Row] : []).concat(list.map(({ entry }) => ({ entry })))
     this.innerEl.style.height = `${this.rows.length * ROW_H}px`
     // Items that just became hidden must not stay selected (they would be copied/deleted invisibly).
     for (const e of this.entries) if (!this.host.isVisible(e)) this.selected.delete(e.path)
