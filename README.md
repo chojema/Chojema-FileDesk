@@ -3,6 +3,8 @@
 <p align="center">Windows, macOS용 2패널 파일 관리자</p>
 <p align="center"><b>한국어</b> | <a href="README.en.md">English</a></p>
 
+![좌우 파일 목록과 가운데 도구 모음이 보이는 macOS용 Chojema FileDesk](resources/screenshots/filedesk-ko.png)
+
 ## 설치
 
 [최신 버전 다운로드](https://github.com/chojema/Chojema-FileDesk/releases/latest)
@@ -42,6 +44,8 @@ macOS에서 펑션 키가 동작하지 않으면 `fn`을 함께 누르세요. �
 파일 목록에서 오른쪽 버튼을 누르면 Windows는 탐색기 메뉴, macOS는 Finder와 같은 메뉴가 열립니다. 파일과 폴더는 반대쪽 패널이나 다른 앱으로 끌어다 놓을 수 있고, 다른 앱의 항목을 패널이나 폴더 위로 끌어오면 복사됩니다. 이동하려면 Windows는 `Shift`, macOS는 `⌘`를 누른 채 놓으세요. 서버 파일은 반대쪽 패널로만 끌어다 놓을 수 있습니다.
 
 놓는 위치에서 복사, 이동, 취소를 선택하려면 Windows 탐색기에서 오른쪽 버튼으로 끌어다 놓으세요. macOS Finder에서는 드래그를 시작한 뒤 `Shift`를 누른 채 놓으세요.
+
+<img src="resources/screenshots/drop-menu-ko.png" width="528" alt="폴더에 파일을 놓은 뒤 표시되는 여기에 복사, 여기로 이동, 취소 메뉴">
 
 ## 서버 연결
 
