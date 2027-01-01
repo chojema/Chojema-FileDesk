@@ -6,6 +6,7 @@ import path from 'node:path'
 import { TLSSocket, checkServerIdentity } from 'node:tls'
 import { isIP } from 'node:net'
 import type { ConnectRequest, FileEntry, ServerConnection, ServerProfile } from '@shared/types'
+import { expandHome } from './home-path'
 import { remoteName, remotePath, remoteUrl } from '@shared/remote-path'
 
 type Trust = (host: string, fingerprint: string, kind: 'SSH' | 'TLS') => Promise<boolean>
@@ -13,6 +14,7 @@ interface Session {
   connection: ServerConnection
   ftp?: FtpClient
   sftp?: SftpClient
+  home: string
   queue: Promise<unknown>
   closed: boolean
 }
@@ -47,7 +49,7 @@ export class RemoteManager {
     if (/[\r\n\0]/.test(request.password)) throw new Error('Password contains an unsupported control character')
     const host = p.host.includes(':') && !p.host.startsWith('[') ? `[${p.host}]` : p.host
     const root = `${p.protocol === 'ftps-implicit' ? 'ftps' : p.protocol}://${encodeURIComponent(p.username)}@${host}:${p.port}/`
-    const s: Session = { connection: { id: p.id, name: p.name, root }, queue: Promise.resolve(), closed: false }
+    const s: Session = { connection: { id: p.id, name: p.name, root }, home: '/', queue: Promise.resolve(), closed: false }
     try {
       if (p.protocol === 'sftp') {
         const { default: SftpClient } = await import('ssh2-sftp-client')
@@ -56,14 +58,15 @@ export class RemoteManager {
         await client.connect({
           host: p.host.replace(/^\[|\]$/g, ''), port: p.port, username: p.username,
           password: request.password || undefined,
-          privateKey: p.privateKeyPath ? await fs.readFile(p.privateKeyPath) : undefined,
+          privateKey: p.privateKeyPath ? await fs.readFile(expandHome(p.privateKeyPath)) : undefined,
           passphrase: request.passphrase || undefined, readyTimeout: 20000, keepaliveInterval: 15000,
           hostVerifier: (key: Buffer, done: (valid: boolean) => void) => {
             const fp = `SHA256:${createHash('sha256').update(key).digest('base64').replace(/=+$/, '')}`
             void this.trust(`${p.host}:${p.port}`, fp, 'SSH').then(done, () => done(false))
           }
         })
-        const dir = p.remoteDir ? await client.realPath(p.remoteDir) : await client.cwd()
+        s.home = await client.cwd()
+        const dir = p.remoteDir ? await client.realPath(expandHome(p.remoteDir, s.home, path.posix.join)) : s.home
         const stat = await client.stat(dir)
         if (!stat.isDirectory) throw new Error('The remote initial path is not a directory')
         s.connection.root = remoteUrl(root, dir)
@@ -108,7 +111,8 @@ export class RemoteManager {
         await ftp.useDefaultSettings()
         ftp.ftp.encoding = 'utf8'
         await ftp.sendIgnoringError('OPTS UTF8 ON')
-        if (p.remoteDir) await ftp.cd(p.remoteDir)
+        s.home = await ftp.pwd()
+        if (p.remoteDir) await ftp.cd(expandHome(p.remoteDir, s.home, path.posix.join))
         s.connection.root = remoteUrl(root, await ftp.pwd())
       }
       const key = remotePath(root).key
@@ -148,6 +152,9 @@ export class RemoteManager {
     s.queue = job.catch(() => {})
     return job
   }
+
+  /** The folder the server opens at login, used for ~. */
+  async home(p: string): Promise<string> { return this.use(p, async s => s.home) }
 
   async list(p: string): Promise<FileEntry[]> {
     return this.use(p, async (s, dir) => {

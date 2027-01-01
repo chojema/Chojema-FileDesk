@@ -4,6 +4,10 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.4.25] - 2027-01-01
+
+- 자세한 내용: [release-notes/v0.4.25.md](release-notes/v0.4.25.md)
+
 ## [0.4.24] - 2026-12-15
 
 - 자세한 내용: [release-notes/v0.4.24.md](release-notes/v0.4.24.md)

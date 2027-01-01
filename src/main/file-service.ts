@@ -4,6 +4,7 @@ import os from 'node:os'
 import { randomUUID } from 'node:crypto'
 import type * as Local from './fsops'
 import { RemoteManager } from './remote'
+import { expandHome } from './home-path'
 import { isRemotePath, remoteName, remotePath, remoteUrl } from '@shared/remote-path'
 import { copyName } from '@shared/copy-name'
 import type { DirListing, FileEntry, Progress, Result, TransferRequest, TransferResult } from '@shared/types'
@@ -48,8 +49,10 @@ export class FileService {
   async resolve(input: string, base: string): Promise<Result<string>> {
     if (!isRemotePath(input) && !isRemotePath(base)) return this.local.resolveInput(input, base)
     try {
+      const typed = input.trim()
+      if (!isRemotePath(input) && /^~\/*$/.test(typed)) return { ok: true, value: remoteUrl(base, await this.remote.home(base)) } // stat would need a readable parent
       const target = isRemotePath(input) ? remoteUrl(input, path.posix.resolve('/', remotePath(input).path))
-        : remoteUrl(base, path.posix.resolve(remotePath(base).path, input.trim()))
+        : remoteUrl(base, path.posix.resolve(remotePath(base).path, expandHome(typed, await this.remote.home(base), path.posix.join)))
       const info = await this.stat(target)
       if (!info) return { ok: false, error: 'Path not found' }
       return { ok: true, value: info.isDir ? target : parent(target) }

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 [한국어](CHANGELOG.md)
 
+## [0.4.25] - 2027-01-01
+
+- Details: [release-notes/v0.4.25.en.md](release-notes/v0.4.25.en.md)
+
 ## [0.4.24] - 2026-12-15
 
 - Details: [release-notes/v0.4.24.en.md](release-notes/v0.4.24.en.md)

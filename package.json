@@ -1,7 +1,7 @@
 {
   "name": "chojema-filedesk",
   "productName": "Chojema FileDesk",
-  "version": "0.4.24",
+  "version": "0.4.25",
   "description": "Dual-pane file manager for Windows and macOS",
   "author": "Chulwoo Park",
   "license": "MIT",

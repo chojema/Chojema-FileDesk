@@ -54,7 +54,7 @@ export async function connectDialog(initial?: { profileId?: string; side?: PaneS
         port.value = u.port || ''
         if (u.username) username.value = decodeURIComponent(u.username)
         if (u.password) secret.value = decodeURIComponent(u.password)
-        if (u.pathname && u.pathname !== '/') dir.value = decodeURIComponent(u.pathname)
+        if (u.pathname && u.pathname !== '/') dir.value = decodeURIComponent(u.pathname).replace(/^\/(?=~(\/|$))/, '') // sftp://host/~/dir means the home folder
         tls()
       } catch { /* validation below keeps the dialog's input intact */ }
     }

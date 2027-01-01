@@ -3,6 +3,7 @@ import { promises as fsp, existsSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import os from 'node:os'
+import { expandHome } from './home-path'
 import { copyName } from '@shared/copy-name'
 import { cloudLabel } from '@shared/places'
 import { finderTrash } from './mac-shell'
@@ -186,8 +187,7 @@ export async function diskSpace(p: string): Promise<DiskSpace | null> {
 }
 
 export async function resolveInput(input: string, base: string): Promise<Result<string>> {
-  let p = input.trim().replace(/^"(.*)"$/, '$1')
-  if (p === '~' || p.startsWith('~/') || p.startsWith('~\\')) p = path.join(os.homedir(), p.slice(1))
+  let p = expandHome(input.trim().replace(/^"(.*)"$/, '$1'))
   if (isWin && /^[a-zA-Z]:$/.test(p)) p += '\\'
   const abs = path.resolve(base, p)
   try {
